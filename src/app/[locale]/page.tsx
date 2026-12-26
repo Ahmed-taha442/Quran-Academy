@@ -63,9 +63,9 @@ export default async function HomePage({ params }: Props) {
           <Link href="/programs" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[var(--border)] bg-white/75 px-6 py-3 font-semibold text-[var(--accent)] transition-colors hover:bg-white">
             {t("ctaPrograms")}
           </Link>
-          <Link href="/whiteboard" className="inline-flex min-h-12 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 px-6 py-3 font-semibold text-emerald-950 transition-colors hover:bg-emerald-100">
+          <a href="/arabic-board.html" className="inline-flex min-h-12 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 px-6 py-3 font-semibold text-emerald-950 transition-colors hover:bg-emerald-100">
             {locale === "ar" ? "افتح السبورة للجميع" : "Open the public whiteboard"}
-          </Link>
+          </a>
         </div>
       </section>
 
