@@ -1,38 +1,23 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { consumeWhiteboardRateLimit, publicWhiteboardRateKey } from "@/lib/whiteboard-rate-limit";
 
 const recognizedLetterSchema = z.object({ letter: z.string().trim().min(1).max(4), confidence: z.number().min(0).max(1).optional() });
 const allowedLetters = new Set(Array.from("ءاأإآبتثجحخدذرزسشصضطظعغفقكلمنهويىة"));
 
 export async function POST(request: Request) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const role = (session.user as typeof session.user & { role?: string }).role;
-  if (role !== "TEACHER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const body = await request.json().catch(() => null);
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > 1_500_000) return NextResponse.json({ error: "Image is too large" }, { status: 413 });
   const parsed = z.object({ image: z.string().max(1_400_000).startsWith("data:image/png;base64,") }).safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid image" }, { status: 400 });
-  const board = await prisma.whiteboard.findUnique({ where: { teacherId: session.user.id }, select: { id: true, isOpen: true } });
+  const board = await prisma.whiteboard.findUnique({ where: { publicKey: "noon-public" }, select: { id: true, isOpen: true } });
   if (!board?.isOpen) return NextResponse.json({ error: "Whiteboard is not open" }, { status: 404 });
 
-  const now = BigInt(Date.now());
-  const windowStart = now - BigInt(60_000);
-  const allowed = await prisma.$executeRaw`
-    INSERT INTO "RateLimit" ("key", "count", "lastRequest")
-    VALUES (${`whiteboard-ai:${session.user.id}`}, 1, ${now})
-    ON CONFLICT ("key") DO UPDATE
-    SET "count" = CASE WHEN "RateLimit"."lastRequest" < ${windowStart} THEN 1 ELSE "RateLimit"."count" + 1 END,
-        "lastRequest" = ${now}
-    WHERE "RateLimit"."lastRequest" < ${windowStart} OR "RateLimit"."count" < 5
-  `;
-  if (allowed === 0) return NextResponse.json({ error: "Recognition limit reached. Try again in a minute." }, { status: 429 });
+  const allowed = await consumeWhiteboardRateLimit(publicWhiteboardRateKey(request, "ai"), 5, 60_000);
+  if (!allowed) return NextResponse.json({ error: "Recognition limit reached. Try again in a minute." }, { status: 429 });
 
   let apiKey = process.env.AI_GATEWAY_API_KEY;
   if (!apiKey) {

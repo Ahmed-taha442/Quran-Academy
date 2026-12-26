@@ -139,8 +139,9 @@ model QuranStudyActivity {
 
 model Whiteboard {
   id        String   @id @default(cuid())
-  teacherId String   @unique
-  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacherId String?  @unique
+  teacher   User?    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  publicKey String?  @unique
   title     String   @default("Teacher whiteboard")
   state     Json     @default("{}")
   isOpen    Boolean  @default(false)

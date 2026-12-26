@@ -6,7 +6,7 @@ type Point = { x: number; y: number };
 type Stroke = { id: string; color: string; width: number; opacity: number; points: Point[] };
 type BoardText = { id: string; text: string; x: number; y: number; size: number; color: string };
 type BoardState = { background: "plain" | "grid" | "ruled" | "arabic-lines"; strokes: Stroke[]; texts: BoardText[]; celebration?: { id: string; kind: "bravo" | "clap" | "star" } };
-type Props = { locale: string; mode: "teacher" | "student"; teacherName?: string };
+type Props = { locale: string; mode: "public" };
 
 const blankBoard: BoardState = { background: "arabic-lines", strokes: [], texts: [] };
 const colors = ["#174f3c", "#b42318", "#175cd3", "#8a5a00", "#151515"];
@@ -26,12 +26,14 @@ function asBoardState(value: unknown): BoardState {
   };
 }
 
-export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
+export function WhiteboardBoard({ locale, mode }: Props) {
   const isArabic = locale === "ar";
-  const isTeacher = mode === "teacher";
+  const isTeacher = mode === "public";
   const svgRef = useRef<SVGSVGElement>(null);
   const currentStroke = useRef<Stroke | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const boardRef = useRef<BoardState>(blankBoard);
+  const dirtyRef = useRef(false);
   const lastCelebration = useRef<string | null>(null);
   const [boardId, setBoardId] = useState<string | null>(null);
   const [board, setBoard] = useState<BoardState>(blankBoard);
@@ -47,13 +49,15 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
   const [history, setHistory] = useState<BoardState[]>([]);
   const [future, setFuture] = useState<BoardState[]>([]);
 
+  useEffect(() => { boardRef.current = board; }, [board]);
+
   const copy = isArabic
     ? {
-        title: "سبورة شرح الحروف", captionTeacher: "ارسم أو اكتب وسيشاهد الطلاب المسندون إليك التحديثات تلقائيًا.", captionStudent: teacherName ? `سبورة المعلم ${teacherName} — المشاهدة فقط` : "سبورة المعلم — المشاهدة فقط",
+        title: "السبورة التفاعلية", captionTeacher: "ارسم واكتب مباشرة — السبورة مفتوحة لكل زوار الموقع.",
         pen: "قلم", arabicPen: "خط عربي", marker: "هايلايتر", eraser: "ممحاة", undo: "تراجع", redo: "إعادة", text: "كتابة نص", addText: "أضف النص", textPlaceholder: "اكتب حرفًا أو كلمة عربية", background: "الخلفية", plain: "بيضاء", grid: "شبكة", ruled: "مسطر", letterLines: "سطور الحروف", width: "السُمك", recognize: "تعرّف على الحرف بالذكاء الاصطناعي", bravo: "أحسنت! 🎈", clap: "تصفيق 👏", star: "نجمة ⭐", save: "يحفظ تلقائيًا", loading: "جارٍ فتح السبورة…", noBoard: "لم يفتح معلمك السبورة بعد. ارجع لاحقًا أو تواصل معه.", unavailable: "السبورة غير متاحة الآن.", noKey: "أضف AI_GATEWAY_API_KEY في Vercel لتفعيل التعرف بالذكاء الاصطناعي.", recognized: "الحرف المتوقع:", aiError: "تعذر التعرف الآن. ارسم حرفًا واحدًا واضحًا وأعد المحاولة.", clear: "مسح السبورة", export: "تنزيل PNG", connecting: "جارٍ الاتصال…", textAdded: "تمت إضافة النص إلى السبورة.", saveFailed: "تعذر الحفظ. تحقق من اتصالك.", shortcut: "اختصارات: P قلم · A خط عربي · E ممحاة · Ctrl+Z تراجع",
       }
     : {
-        title: "Arabic letter whiteboard", captionTeacher: "Draw or write and your assigned students will see updates automatically.", captionStudent: teacherName ? `${teacherName}'s whiteboard — view only` : "Teacher whiteboard — view only",
+        title: "Interactive whiteboard", captionTeacher: "Draw and write together — this board is open to every site visitor.",
         pen: "Pen", arabicPen: "Arabic ink", marker: "Marker", eraser: "Eraser", undo: "Undo", redo: "Redo", text: "Add text", addText: "Place text", textPlaceholder: "Type an Arabic letter or word", background: "Paper", plain: "Plain", grid: "Grid", ruled: "Ruled", letterLines: "Arabic lines", width: "Width", recognize: "Recognize letter with AI", bravo: "Bravo! 🎈", clap: "Applause 👏", star: "Star ⭐", save: "Auto-saved", loading: "Opening whiteboard…", noBoard: "Your teacher has not opened a whiteboard yet. Check back soon.", unavailable: "Whiteboard is unavailable right now.", noKey: "Add AI_GATEWAY_API_KEY in Vercel to enable AI recognition.", recognized: "Likely letter:", aiError: "Could not recognize it. Draw one clear letter and try again.", clear: "Clear board", export: "Download PNG", connecting: "Connecting…", textAdded: "Text added to the board.", saveFailed: "Could not save. Check your connection.", shortcut: "Shortcuts: P pen · A Arabic ink · E eraser · Ctrl+Z undo",
       };
 
@@ -73,6 +77,7 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
       }
       setBoardId(data.board.id);
       setBoard(asBoardState(data.board.state));
+      dirtyRef.current = false;
       setMessage("");
       setLoaded(true);
     } catch {
@@ -87,7 +92,6 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
   }, [isTeacher, loadBoard]);
 
   useEffect(() => {
-    if (isTeacher) return;
     const timer = setInterval(() => {
       void fetch("/api/whiteboard", { cache: "no-store" })
         .then((response) => response.ok ? response.json() : null)
@@ -95,7 +99,7 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
           if (!data?.board) return;
           setBoardId(data.board.id);
           const next = asBoardState(data.board.state);
-          setBoard(next);
+          if (!dirtyRef.current) setBoard(next);
           setMessage("");
           if (next.celebration && next.celebration.id !== lastCelebration.current) {
             lastCelebration.current = next.celebration.id;
@@ -118,13 +122,17 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
         body: JSON.stringify({ id: boardId, state: board }),
       }).then((response) => {
         if (!response.ok) setMessage(copy.saveFailed);
-        else setMessage("");
+        else {
+          if (boardRef.current === board) dirtyRef.current = false;
+          setMessage("");
+        }
       }).catch(() => setMessage(copy.saveFailed));
     }, 500);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
   }, [board, boardId, copy.saveFailed, isTeacher, loaded]);
 
   const updateBoard = (next: BoardState) => {
+    dirtyRef.current = true;
     setHistory((current) => [...current.slice(-29), board]);
     setFuture([]);
     setBoard(next);
@@ -135,6 +143,7 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
     if (!previous) return;
     setFuture((current) => [board, ...current].slice(0, 30));
     setHistory((current) => current.slice(0, -1));
+    dirtyRef.current = true;
     setBoard(previous);
   };
 
@@ -143,6 +152,7 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
     if (!next) return;
     setHistory((current) => [...current, board].slice(-30));
     setFuture((current) => current.slice(1));
+    dirtyRef.current = true;
     setBoard(next);
   };
 
@@ -157,6 +167,7 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
   const beginStroke = (event: ReactPointerEvent<SVGSVGElement>) => {
     if (!isTeacher || textMode) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    dirtyRef.current = true;
     setHistory((current) => [...current.slice(-29), board]);
     setFuture([]);
     const point = pointFromEvent(event);
@@ -175,6 +186,7 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
     const stroke = currentStroke.current;
     const nextPoint = pointFromEvent(event);
     stroke.points = [...stroke.points, nextPoint].slice(-1000);
+    dirtyRef.current = true;
     setBoard((current) => ({ ...current, strokes: current.strokes.map((item) => item.id === stroke.id ? stroke : item) }));
   };
 
@@ -283,7 +295,7 @@ export function WhiteboardBoard({ locale, mode, teacherName }: Props) {
   return (
     <main dir={isArabic ? "rtl" : "ltr"} className="mx-auto max-w-[96rem] px-3 py-5 sm:px-5 lg:px-8">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-3xl bg-gradient-to-br from-[#0d5545] via-[#0c5949] to-[#143b35] p-5 text-white shadow-lg sm:p-7">
-        <div><p className="text-xs font-bold uppercase tracking-[0.15em] text-emerald-100">NOON · INTERACTIVE CLASSROOM</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">{copy.title}</h1><p className="mt-1 text-sm leading-6 text-emerald-50/90">{isTeacher ? copy.captionTeacher : copy.captionStudent}</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-[0.15em] text-emerald-100">NOON · INTERACTIVE CLASSROOM</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">{copy.title}</h1><p className="mt-1 text-sm leading-6 text-emerald-50/90">{copy.captionTeacher}</p></div>
         {isTeacher && <span className="rounded-full bg-white/10 px-3 py-2 text-xs font-semibold text-emerald-50">● {copy.save}</span>}
       </header>
 

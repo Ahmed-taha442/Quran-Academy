@@ -151,7 +151,7 @@ export default async function StudentDashboardPage({ params }: Props) {
     { href: "/learn/noor-bayan", title: t.arabic, description: t.arabicText, icon: "ا", className: "bg-[#f4efe3]" },
     { href: "/learn/quran/tajweed", title: t.tajweed, description: t.tajweedText, icon: "◌", className: "bg-[#eef0f8]" },
     { href: "/learn/quran/mushaf", title: t.mushaf, description: t.mushafText, icon: "▤", className: "bg-[#f5edf0]" },
-    { href: "/student/whiteboard", title: t.whiteboard, description: t.whiteboardText, icon: "✎", className: "bg-[#eaf2eb]" },
+    { href: "/whiteboard", title: t.whiteboard, description: t.whiteboardText, icon: "✎", className: "bg-[#eaf2eb]" },
   ];
 
   return (
