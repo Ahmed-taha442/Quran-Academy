@@ -23,6 +23,8 @@ const words = {
     tajweedText: "تعرّف على أحكام التلاوة وتدرّب عليها.",
     mushaf: "المصحف التفاعلي",
     mushafText: "اقرأ من المصحف وتدرّب على استرجاع الكلمات.",
+    whiteboard: "سبورة المعلم",
+    whiteboardText: "تابع شرح المعلم للحروف واكتب معه مباشرة على السبورة.",
     progress: "تقدم الدروس",
     completed: "دروس مكتملة",
     assignments: "واجبات الحفظ",
@@ -54,6 +56,8 @@ const words = {
     tajweedText: "Learn recitation rules and practise them step by step.",
     mushaf: "Interactive Mushaf",
     mushafText: "Read from the Mushaf and practise recalling hidden words.",
+    whiteboard: "Teacher whiteboard",
+    whiteboardText: "Follow your teacher's Arabic letter lesson on the shared board.",
     progress: "Lesson progress",
     completed: "Lessons completed",
     assignments: "Hifz assignments",
@@ -147,6 +151,7 @@ export default async function StudentDashboardPage({ params }: Props) {
     { href: "/learn/noor-bayan", title: t.arabic, description: t.arabicText, icon: "ا", className: "bg-[#f4efe3]" },
     { href: "/learn/quran/tajweed", title: t.tajweed, description: t.tajweedText, icon: "◌", className: "bg-[#eef0f8]" },
     { href: "/learn/quran/mushaf", title: t.mushaf, description: t.mushafText, icon: "▤", className: "bg-[#f5edf0]" },
+    { href: "/student/whiteboard", title: t.whiteboard, description: t.whiteboardText, icon: "✎", className: "bg-[#eaf2eb]" },
   ];
 
   return (

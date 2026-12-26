@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { requireRole } from "@/lib/authorization";
 import { prisma } from "@/lib/prisma";
 import { summarizeQuranProgress } from "@/lib/quran-progress-summary";
@@ -29,6 +30,11 @@ export default async function TeacherDashboardPage({ params }: Props) {
       <p className="text-sm font-semibold text-emerald-800">{isArabic ? "متابعة طلابك" : "Your students"}</p>
       <h1 className="mt-2 text-3xl font-bold text-stone-900">{t("teacher")}</h1>
       <p className="mt-2 text-sm text-stone-600">{isArabic ? "نشاط القراءة والمراجعة المسجل في المصحف للطلاب المرتبطين بك." : "Mushaf reading and review activity for students assigned to you."}</p>
+      <Link href="/teacher/whiteboard" className="mt-5 inline-flex min-h-12 items-center gap-3 rounded-2xl bg-[#0d5545] px-5 font-semibold text-white shadow-sm transition hover:bg-[#093d32]">
+        <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-white/15 text-xl">✎</span>
+        <span>{isArabic ? "افتح سبورة شرح الحروف" : "Open Arabic teaching whiteboard"}</span>
+        <span aria-hidden="true">↗</span>
+      </Link>
       {students.length ? <div className="mt-6 grid gap-4">
         {students.map((student) => <article key={student.id} className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">

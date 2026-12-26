@@ -2,6 +2,9 @@
   "name": "accadmy",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "description": "Academy for teaching Quran and Noor Al-Bayan to non-Arabic speakers",
   "scripts": {
     "dev": "next dev --turbopack",
@@ -18,6 +21,7 @@
     "@neon/config": "^1.9.2",
     "@neon/env": "^1.6.3",
     "@prisma/client": "^6.19.3",
+    "@vercel/oidc": "^6.0.8",
     "better-auth": "^1.7.11",
     "next": "^16.1.0",
     "next-intl": "^4.8.3",

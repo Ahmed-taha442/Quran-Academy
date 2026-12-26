@@ -52,6 +52,7 @@ model User {
   studentProfile   StudentProfile?
   taughtSessions   LiveSession[]   @relation("TeacherSessions")
   feedbackGiven    TeacherFeedback[]
+  whiteboard       Whiteboard?
 }
 
 model Session {
@@ -134,6 +135,19 @@ model QuranStudyActivity {
 
   @@index([studentId, createdAt])
   @@index([studentId, activityType, createdAt])
+}
+
+model Whiteboard {
+  id        String   @id @default(cuid())
+  teacherId String   @unique
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  title     String   @default("Teacher whiteboard")
+  state     Json     @default("{}")
+  isOpen    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isOpen, updatedAt])
 }
 
 model Course {
